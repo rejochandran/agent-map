@@ -22,86 +22,107 @@ const PANE = {
   component: 'Pane',
   requestId: 'agent-map',
   props: {
-    title: 'Agent map',
+    title: 'Agents',
     isFocused: false,
-    bodyColumns: 76,
+    bodyColumns: 60,
     placement: 'dock',
-    scroll: { offset: 0, bodyRows: 40 },
+    scroll: { offset: 0, bodyRows: 60 },
     view: {},
   },
 } as const
 
-const agent = (id: string, extra: object) => ({
-  id,
-  type: 'Explore',
-  description: `task <${id}> & more`,
-  status: 'running',
-  isBackground: true,
-  isTeammate: false,
-  startTime: 0,
-  tokens: 1200,
-  samples: [1, 5, 9],
-  tools: 2,
+const spawn = (description: string, extra: object = {}) => ({
+  tool_use_id: 'u',
+  prompt: `Please ${description}`,
+  description,
+  subagentType: 'Explore',
+  provider: { plugin: 'engine', tier: 'core' },
+  parentModel: 'claude-haiku',
+  background: true,
+  fork: false,
   ...extra,
 })
 
-const stored = [
-  agent('a', {}),
-  agent('b', { parentId: 'a', type: 'general-purpose' }),
-  agent('c', { status: 'completed', endTime: 5000 }),
-  agent('d', { isBackground: false }),
-]
+const done = (agentId: string) => ({
+  turnId: 't',
+  agentId,
+  reason: 'answer',
+  answer: 'ok',
+  durationMs: 10,
+  isAborted: false,
+})
+
+// Three agents: a parent and its child still running, one finished.
+async function seed($: any, on: any) {
+  let next = 0
+  on('clock.now', () => ({ value: 1000 }))
+  on('agent.spawn', () => ({ model: 'claude-haiku', agentId: ['p', 'c', 'f'][next++] }))
+  on('turn.complete', () => ({ text: '' }))
+  on('session.messages', () => ({
+    value: [
+      {
+        role: 'assistant',
+        text: 'Found three callers.',
+        toolUses: [{ tool_use_id: 'x', tool: 'Grep', input: { pattern: 'authMiddleware' } }],
+      },
+    ],
+  }))
+  on('ui.view', () => ({ value: {} }))
+  await $.agent.spawn(spawn('plan the refactor'))
+  await $.agent.spawn(spawn('find callers', { parentAgentId: 'p' }))
+  await $.agent.spawn(spawn('old lookup'))
+  await $.turn.complete(done('f'))
+}
 
 test('the band counts working background agents on every surface', async ($, on) => {
-  on('state.get', (_, e) => ({
-    value: {
-      value: e.key === 'agents' ? { shape: 'agents-1', value: stored } : undefined,
-      version: 1,
-    },
-  }))
-
+  await seed($, on)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect(await ui.find({ type: 'Text', text: /background agent/ })).toBeDefined()
+    expect((await ui.find({ type: 'Text', text: /working/ }))?.text).toMatch(/^2 background agents/)
     await ui.unmount()
   }
 })
 
-test('the pane draws on every surface', async $ => {
+test('finished agents are hidden until All is chosen', async ($, on) => {
+  await seed($, on)
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...PANE, surface })
-    expect(await ui.find({ type: 'Text', text: /working/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', key: 'row:p' })).toBeDefined()
+    expect(await ui.find({ type: 'Button', key: 'row:c' })).toBeDefined()
+    expect(await ui.find({ type: 'Button', key: 'row:f' })).toBeUndefined()
+
+    await ui.press({ key: 'tab-all' })
+    expect(await ui.find({ type: 'Button', key: 'row:f' })).toBeDefined()
+    await ui.press({ key: 'tab-active' })
     await ui.unmount()
   }
 })
 
-test('a spawn then its end moves the count', async ($, on) => {
-  on('clock.now', () => ({ value: 1000 }))
-  on('agent.spawn', () => ({ model: 'claude-haiku', agentId: 'x1' }))
-  on('turn.complete', () => ({ text: '' }))
+test('pressing an agent opens its details', async ($, on) => {
+  await seed($, on)
+  for (const surface of SURFACES) {
+    const ui = await $.ui.mount({ ...PANE, surface })
+    expect(await ui.find({ type: 'Text', text: /Found three callers/ })).toBeUndefined()
 
-  await $.agent.spawn({
-    tool_use_id: 'u',
-    prompt: 'look',
-    description: 'look around',
-    subagentType: 'Explore',
-    provider: { plugin: 'engine', tier: 'core' },
-    parentModel: 'claude-haiku',
-    background: true,
-    fork: false,
+    await ui.press({ key: 'row:c' })
+    expect(await ui.find({ type: 'Text', text: /Found three callers/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /authMiddleware/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Please find callers/ })).toBeDefined()
+    expect(await ui.find({ type: 'Button', key: 'view' })).toBeDefined()
+
+    await ui.press({ key: 'close' })
+    expect(await ui.find({ type: 'Button', key: 'view' })).toBeUndefined()
+    await ui.unmount()
+  }
+})
+
+test('a widget shows a glance', async ($, on) => {
+  await seed($, on)
+  const ui = await $.ui.mount({
+    ...PANE,
+    surface: 'desktop',
+    props: { ...PANE.props, placement: 'widget' },
   })
-
-  const band = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await band.find({ type: 'Text', text: /working/ }))?.text).toMatch(/^1 background agent /)
-
-  await $.turn.complete({
-    turnId: 't',
-    agentId: 'x1',
-    reason: 'answer',
-    answer: 'ok',
-    durationMs: 10,
-    isAborted: false,
-  })
-  expect((await band.find({ type: 'Text', text: /working/ }))?.text).toMatch(/^0 background/)
-  await band.unmount()
+  expect((await ui.find({ type: 'Text', text: /working/ }))?.text).toMatch(/2 working/)
+  await ui.unmount()
 })

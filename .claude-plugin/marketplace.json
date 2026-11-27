@@ -1,5 +1,15 @@
 {
   "name": "agent-map",
-  "owner": { "name": "agent-map" },
-  "plugins": [{ "name": "agent-map", "source": "./" }]
+  "description": "agent-map: a Claude Code mod for watching background agents.",
+  "owner": { "name": "rejochandran", "url": "https://github.com/rejochandran" },
+  "plugins": [
+    {
+      "name": "agent-map",
+      "source": "./",
+      "description": "See how many background agents are working, right above the prompt, and open a live map of how they connect.",
+      "version": "0.2.0",
+      "license": "MIT",
+      "keywords": ["agents", "subagents", "monitoring"]
+    }
+  ]
 }

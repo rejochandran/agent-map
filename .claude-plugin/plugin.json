@@ -1,6 +1,12 @@
 {
   "name": "agent-map",
-  "version": "0.1.0",
-  "description": "Live count of working agents above the prompt, with a map of how they connect",
+  "version": "0.2.0",
+  "description": "See how many background agents are working, right above the prompt, and open a live map of how they connect.",
+  "author": { "name": "rejochandran", "url": "https://github.com/rejochandran" },
+  "homepage": "https://github.com/rejochandran/agent-map#readme",
+  "repository": "https://github.com/rejochandran/agent-map",
+  "license": "MIT",
+  "keywords": ["agents", "subagents", "background", "monitoring", "mod", "ui"],
+  "icon": "./.claude-plugin/icon.png",
   "types": "./types/index.d.ts"
 }

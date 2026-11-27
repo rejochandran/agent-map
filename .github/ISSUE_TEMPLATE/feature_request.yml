@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest an improvement to agent-map
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+    validations:
+      required: true

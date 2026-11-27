@@ -1,30 +1,39 @@
-# agent-map
+<p align="center">
+  <img src=".claude-plugin/icon.png" width="96" alt="agent-map icon">
+</p>
 
-A Claude Code mod that shows how many background agents are working, in a line
-that stays above the prompt, and draws a map of how they are connected.
+<h1 align="center">agent-map</h1>
 
-## Use
+<p align="center">
+  A Claude Code mod that shows how many background agents are working, right above the prompt,<br>
+  and opens a live map of how they connect.
+</p>
 
-- The line above the prompt counts working background agents. Background shells
-  and other tasks are not counted.
-- Press **Map** or type `/agent-map` for the full view: the spawn tree, each
-  agent's status, model, elapsed time, tokens, context share, tool calls and
-  estimated cost.
-- The terminal draws a text tree. Desktop, VS Code and mobile draw a graphic.
+<p align="center">
+  <a href="https://github.com/rejochandran/agent-map/releases"><img alt="Release" src="https://img.shields.io/github/v/release/rejochandran/agent-map"></a>
+  <a href="https://github.com/rejochandran/agent-map/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/rejochandran/agent-map/actions/workflows/ci.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/rejochandran/agent-map"></a>
+</p>
 
-Agents that were already running when the mod loaded appear as background
-agents, since only the spawn says which they are. Cost figures are client-side
-estimates.
+## Features
 
-## Remote sessions
-
-- **Remote Control:** the mod runs on your machine. The line and the map are not
-  drawn in the web or phone viewer; `/agent-map` also answers in text.
-- **Cloud sessions:** a mod installed only on your machine is not there. Add the
-  plugin to your claude.ai account (claude.ai/customize/plugins) or have your
-  organization distribute it. Its drawing may not show in every session.
+- **Always-visible count.** A line above the prompt shows how many background
+  agents are working. Background shells and other tasks are not counted.
+- **Spawn tree.** Press **Agents** in that line, or type `/agent-map`, to see
+  every agent under the main session, nested under the agent that started it.
+- **Details on click.** Select an agent to see its task prompt, model and
+  effort, time, tokens and estimated cost, tool calls by tool, its recent tool
+  calls, its latest output, its context usage, and its parent and children.
+  **Open transcript** switches the main view to that agent.
+- **Finished agents out of the way.** The **Active** tab hides finished agents;
+  **All** shows them, and **Clear finished** removes them.
+- **Works on every surface.** Terminal, desktop app, VS Code and mobile. It
+  follows the light or dark theme, and shows a compact glance when the desktop
+  pane is minimized.
 
 ## Install
+
+Requires Claude Code 2.1.287 or later.
 
 At the prompt of a terminal session:
 
@@ -40,5 +49,58 @@ From a shell:
 claude plugin install agent-map --marketplace rejochandran/agent-map
 ```
 
-In the desktop app, where `/plugin` does not run: click + next to the prompt box,
-then Plugins, Add marketplace with `rejochandran/agent-map`, then Add plugin.
+**Desktop app:** click **+** next to the prompt box, then **Plugins**, add the
+marketplace `rejochandran/agent-map`, then add the plugin.
+
+**Cloud sessions:** plugins installed on your computer are not available there.
+Add the plugin to your claude.ai account at
+[claude.ai/customize/plugins](https://claude.ai/customize/plugins), then start
+a new session. On Team and Enterprise plans an Owner controls which plugins you
+can add.
+
+## Usage
+
+| Where | What |
+| --- | --- |
+| Line above the prompt | Count of working background agents, plus foreground, idle and failed counts |
+| **Agents** button or `/agent-map` | Opens the agent map |
+| Agent row | Opens or closes its detail card |
+| **Active** / **All** | Hide or show finished agents |
+| **Open transcript** | Switches the main view to that agent |
+
+## Remote sessions
+
+- **Remote Control:** the mod runs on your machine, and the line and the map are
+  drawn there, not in the web or phone viewer. `/agent-map` also answers in
+  text, which the viewer does show.
+- **Cloud sessions:** see Install. The docs say a mod's drawing may not show in
+  every session; `/agent-map` text works regardless.
+
+## Notes
+
+- Agents already running when the mod loads are counted as background agents,
+  since only the spawn says which kind they are.
+- Token and cost figures are client-side estimates. Billing is the authority.
+- Workflow agents are tracked from their spawn; the engine's agent list does not
+  include them.
+
+## Development
+
+```
+git clone https://github.com/rejochandran/agent-map
+claude --plugin-dir ./agent-map
+```
+
+Check and test:
+
+```
+claude plugin validate .
+claude plugin test .
+```
+
+Edits reload when saved in an interactive session. See
+[CHANGELOG.md](CHANGELOG.md) for release history.
+
+## License
+
+[MIT](LICENSE)

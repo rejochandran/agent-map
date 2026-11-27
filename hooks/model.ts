@@ -84,7 +84,7 @@ export function tree(list: readonly AgentNode[]): Row[] {
   return rows
 }
 
-/** Keeps the ended agents that still have a live one beneath them. */
+/** Active view: live and idle agents, plus ended ones that still have a live one beneath. */
 export function visible(list: readonly AgentNode[], showFinished: boolean): AgentNode[] {
   if (showFinished) return [...list]
   const byId = new Map(list.map(a => [a.id, a]))
@@ -133,4 +133,40 @@ export function tags(a: AgentNode): string[] {
     a.workflowRunId ? 'workflow' : '',
     a.spawnedBy ? `via ${a.spawnedBy}` : '',
   ].filter(Boolean)
+}
+
+/** One word for each status, and the theme color it is drawn in. */
+export const LOOK: Record<AgentNode['status'], { mark: string; color: string; word: string }> = {
+  pending: { mark: '◌', color: 'suggestion', word: 'starting' },
+  running: { mark: '●', color: 'success', word: 'running' },
+  waiting: { mark: '◐', color: 'warning', word: 'waiting' },
+  idle: { mark: '○', color: 'suggestion', word: 'idle' },
+  completed: { mark: '✓', color: 'inactive', word: 'done' },
+  failed: { mark: '✗', color: 'error', word: 'failed' },
+  killed: { mark: '■', color: 'warning', word: 'stopped' },
+}
+
+export const clip = (s: string, n: number) =>
+  s.length > n ? `${s.slice(0, Math.max(1, n - 1))}…` : s
+
+export const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+/** The most telling string field of a tool input, for a one-line summary. */
+export function inputSummary(input: Record<string, unknown>): string {
+  for (const key of ['description', 'command', 'pattern', 'file_path', 'path', 'query', 'url', 'prompt', 'skill']) {
+    const v = input[key]
+    if (typeof v === 'string' && v.trim()) return oneLine(v)
+  }
+  return ''
+}
+
+/** Small token-growth line for the detail card, in one neutral color. */
+export function sparkSvg(samples: readonly number[], w: number, h: number, color: string): string {
+  if (samples.length < 2) return ''
+  const low = Math.min(...samples)
+  const span = Math.max(...samples) - low || 1
+  const pts = samples
+    .map((v, i) => `${((i / (samples.length - 1)) * (w - 2) + 1).toFixed(1)},${(h - 1 - ((v - low) / span) * (h - 2)).toFixed(1)}`)
+    .join(' ')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>`
 }

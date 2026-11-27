@@ -13,12 +13,15 @@ export type AgentNode = {
   type: string
   description: string
   name?: string
+  prompt?: string
   status: AgentState
   isBackground: boolean
   isTeammate: boolean
   workflowRunId?: string
   spawnedBy?: string
   model?: string
+  effort?: string
+  cwd?: string
   activity?: string
   startTime: number
   endTime?: number
@@ -26,16 +29,20 @@ export type AgentNode = {
   contextWindow?: number
   samples: number[]
   tools: number
+  toolCounts?: Record<string, number>
   lastTool?: string
   costUsd?: number
 }
+
+export type Filter = 'active' | 'all'
 
 declare module 'claude-code' {
   interface PluginState {
     'agent-map': {
       agents: Shaped<AgentNode[]>
       now: number
-      showFinished: boolean
+      filter: Filter
+      selected: string
     }
   }
 }
