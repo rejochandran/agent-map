@@ -1,0 +1,6 @@
+{
+  "name": "agent-map",
+  "version": "0.1.0",
+  "description": "Live count of working agents above the prompt, with a map of how they connect",
+  "types": "./types/index.d.ts"
+}
